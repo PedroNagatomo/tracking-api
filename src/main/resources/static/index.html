@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Rastreamento de Encomendas</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .tabs {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+            animation: fadeInUp 0.8s ease-out 0.2s both;
+        }
+
+        .tab-button {
+            background: rgba(255,255,255,0.1);
+            border: 2px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 12px 24px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            margin: 0 5px;
+            border-radius: 25px;
+            font-weight: 600;
+        }
+
+        .tab-button:hover {
+            background: rgba(255,255,255,0.2);
+            transform: translateY(-2px);
+        }
+
+        .tab-button.active {
+            background: rgba(255,255,255,0.3);
+            border-color: rgba(255,255,255,0.5);
+            transform: translateY(-2px);
+        }
+
+        .tab-content {
+            display: none;
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(15px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102,126,234,0.1);
+            transform: translateY(-1px);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 14px 28px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(102,126,234,0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102,126,234,0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #36d1dc 0%, #5b86e5 100%);
+        }
+
+        .search-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .search-container input {
+            flex: 1;
+        }
+
+        .shipment-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            border-left: 5px solid #667eea;
+            transition: all 0.3s ease;
+        }
+
+        .shipment-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+
+        .shipment-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .tracking-code {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .status {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status.CREATED { background: #e3f2fd; color: #1976d2; }
+        .status.COLLECTED { background: #fff3e0; color: #f57c00; }
+        .status.IN_TRANSIT { background: #e8f5e8; color: #388e3c; }
+        .status.OUT_FOR_DELIVERY { background: #fce4ec; color: #c2185b; }
+        .status.DELIVERED { background: #e8f5e8; color: #2e7d32; }
+        .status.FAILED_DELIVERY { background: #ffebee; color: #d32f2f; }
+        .status.RETURNED { background: #f3e5f5; color: #7b1fa2; }
+
+        .shipment-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .detail-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 4px;
+        }
+
+        .detail-value {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .tracking-events {
+            margin-top: 20px;
+        }
+
+        .events-title {
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .event-item {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            margin-bottom: 8px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            position: relative;
+        }
+
+        .event-item::before {
+            content: '';
+            width: 10px;
+            height: 10px;
+            background: #667eea;
+            border-radius: 50%;
+            margin-right: 12px;
+        }
+
+        .event-content {
+            flex: 1;
+        }
+
+        .event-status {
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 2px;
+        }
+
+        .event-description {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 2px;
+        }
+
+        .event-location {
+            font-size: 0.8em;
+            color: #999;
+        }
+
+        .event-date {
+            font-size: 0.8em;
+            color: #999;
+            margin-left: auto;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+
+        .alert.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .alert.info {
+            background: #cce7ff;
+            color: #004085;
+            border: 1px solid #b3d7ff;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+        }
+
+        .empty-state h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 768px) {
+            .tabs {
+                flex-wrap: wrap;
+            }
+
+            .tab-button {
+                margin: 5px;
+                padding: 10px 16px;
+                font-size: 14px;
+            }
+
+            .shipment-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+
+            .search-container {
+                flex-direction: column;
+            }
+
+            .header h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>Sistema de Rastreamento</h1>
+        <p>Gerencie e rastreie suas encomendas em tempo real</p>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-button active" onclick="showTab('track')">Rastrear</button>
+        <button class="tab-button" onclick="showTab('create')">Nova Encomenda</button>
+        <button class="tab-button" onclick="showTab('list')">Listar Todas</button>
+        <button class="tab-button" onclick="showTab('update')">✏Atualizar Status</button>
+    </div>
+
+    <!-- Aba Rastrear -->
+    <div id="track" class="tab-content active">
+        <h2>Rastrear Encomenda</h2>
+        <div class="search-container">
+            <input type="text" id="trackingCodeInput" placeholder="Digite o código de rastreamento (ex: TR12345678)">
+            <button class="btn" onclick="trackShipment()">Rastrear</button>
+        </div>
+        <div id="trackingResult"></div>
+    </div>
+
+    <!-- Aba Criar -->
+    <div id="create" class="tab-content">
+        <h2>Criar Nova Encomenda</h2>
+        <form id="createForm">
+            <div class="form-group">
+                <label for="description">Descrição da Encomenda:</label>
+                <input type="text" id="description" placeholder="Ex: Notebook Dell Inspiron 15" required>
+            </div>
+            <div class="form-group">
+                <label for="sender">Remetente:</label>
+                <input type="text" id="sender" placeholder="Nome do remetente" required>
+            </div>
+            <div class="form-group">
+                <label for="recipient">Destinatário:</label>
+                <input type="text" id="recipient" placeholder="Nome do destinatário" required>
+            </div>
+            <div class="form-group">
+                <label for="originAddress">Endereço de Origem:</label>
+                <input type="text" id="originAddress" placeholder="Endereço completo de origem" required>
+            </div>
+            <div class="form-group">
+                <label for="destinationAddress">Endereço de Destino:</label>
+                <input type="text" id="destinationAddress" placeholder="Endereço completo de destino" required>
+            </div>
+            <button type="submit" class="btn">Criar Encomenda</button>
+        </form>
+        <div id="createResult"></div>
+    </div>
+
+    <!-- Aba Listar -->
+    <div id="list" class="tab-content">
+        <h2>Todas as Encomendas</h2>
+        <button class="btn btn-secondary" onclick="loadAllShipments()">Atualizar Lista</button>
+        <div id="shipmentsList"></div>
+    </div>
+
+    <!-- Aba Atualizar -->
+    <div id="update" class="tab-content">
+        <h2> Atualizar Status da Encomenda</h2>
+        <form id="updateForm">
+            <div class="form-group">
+                <label for="updateTrackingCode">Código de Rastreamento:</label>
+                <input type="text" id="updateTrackingCode" placeholder="TR12345678" required>
+            </div>
+            <div class="form-group">
+                <label for="newStatus">Novo Status:</label>
+                <select id="newStatus" required>
+                    <option value="">Selecione um status</option>
+                    <option value="CREATED">Criada</option>
+                    <option value="COLLECTED">Coletada</option>
+                    <option value="IN_TRANSIT">Em Trânsito</option>
+                    <option value="OUT_FOR_DELIVERY">Saiu para Entrega</option>
+                    <option value="DELIVERED">Entregue</option>
+                    <option value="FAILED_DELIVERY">Falha na Entrega</option>
+                    <option value="RETURNED">Devolvida</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="statusDescription">Descrição:</label>
+                <input type="text" id="statusDescription" placeholder="Descrição do evento" required>
+            </div>
+            <div class="form-group">
+                <label for="statusLocation">Localização:</label>
+                <input type="text" id="statusLocation" placeholder="Onde ocorreu o evento" required>
+            </div>
+            <button type="submit" class="btn">Atualizar Status</button>
+        </form>
+        <div id="updateResult"></div>
+    </div>
+</div>
+
+<script>
+    const API_URL = 'http://localhost:8080/api/shipments';
+
+    // Função para mostrar abas
+    function showTab(tabName) {
+        // Remover classe active de todos os botões e conteúdos
+        document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+        // Adicionar classe active ao botão e conteúdo selecionado
+        event.target.classList.add('active');
+        document.getElementById(tabName).classList.add('active');
+
+        // Carregar dados automaticamente para algumas abas
+        if (tabName === 'list') {
+            loadAllShipments();
+        }
+    }
+
+    // Função para exibir loading
+    function showLoading(containerId) {
+        document.getElementById(containerId).innerHTML = `
+            <div class="loading">
+                <div class="spinner"></div>
+                <p>Carregando...</p>
+            </div>
+        `;
+    }
+
+    // Função para exibir alertas
+    function showAlert(containerId, message, type = 'info') {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert ${type}`;
+        alertDiv.innerHTML = message;
+
+        const container = document.getElementById(containerId);
+        container.insertBefore(alertDiv, container.firstChild);
+
+        setTimeout(() => alertDiv.remove(), 5000);
+    }
+
+    // Função para formatar data
+    function formatDate(dateString) {
+        const date = new Date(dateString);
+        return date.toLocaleString('pt-BR');
+    }
+
+    // Função para obter descrição do status em português
+    function getStatusDescription(status) {
+        const descriptions = {
+            'CREATED': 'Criada',
+            'COLLECTED': 'Coletada',
+            'IN_TRANSIT': 'Em Trânsito',
+            'OUT_FOR_DELIVERY': 'Saiu para Entrega',
+            'DELIVERED': 'Entregue',
+            'FAILED_DELIVERY': 'Falha na Entrega',
+            'RETURNED': 'Devolvida'
+        };
+        return descriptions[status] || status;
+    }
+
+    // Função para renderizar encomenda
+    function renderShipment(shipment) {
+        const eventsHtml = shipment.trackingEvents && shipment.trackingEvents.length > 0
+            ? `<div class="tracking-events">
+                 <div class="events-title">Histórico de Rastreamento</div>
+                 ${shipment.trackingEvents.map(event => `
+                   <div class="event-item">
+                     <div class="event-content">
+                       <div class="event-status">${getStatusDescription(event.status)}</div>
+                       <div class="event-description">${event.description}</div>
+                       <div class="event-location">${event.location}</div>
+                     </div>
+                     <div class="event-date">${formatDate(event.eventDate)}</div>
+                   </div>
+                 `).join('')}
+               </div>`
+            : '<div class="alert info">Nenhum evento de rastreamento encontrado.</div>';
+
+        return `
+            <div class="shipment-card">
+                <div class="shipment-header">
+                    <div class="tracking-code">${shipment.trackingCode}</div>
+                    <div class="status ${shipment.status}">${getStatusDescription(shipment.status)}</div>
+                </div>
+                <div class="shipment-details">
+                    <div class="detail-item">
+                        <div class="detail-label">Descrição</div>
+                        <div class="detail-value">${shipment.description}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Remetente</div>
+                        <div class="detail-value">${shipment.sender}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Destinatário</div>
+                        <div class="detail-value">${shipment.recipient}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Origem</div>
+                        <div class="detail-value">${shipment.originAddress}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Destino</div>
+                        <div class="detail-value">${shipment.destinationAddress}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Criado em</div>
+                        <div class="detail-value">${formatDate(shipment.createdAt)}</div>
+                    </div>
+                </div>
+                ${eventsHtml}
+            </div>
+        `;
+    }
+
+    // Função para rastrear encomenda
+    async function trackShipment() {
+        const trackingCode = document.getElementById('trackingCodeInput').value.trim();
+
+        if (!trackingCode) {
+            showAlert('trackingResult', 'Por favor, digite um código de rastreamento.', 'error');
+            return;
+        }
+
+        showLoading('trackingResult');
+
+        try {
+            const response = await fetch(`${API_URL}/${trackingCode}`);
+
+            if (response.ok) {
+                const shipment = await response.json();
+                document.getElementById('trackingResult').innerHTML = renderShipment(shipment);
+            } else if (response.status === 404) {
+                document.getElementById('trackingResult').innerHTML =
+                    '<div class="alert error">Encomenda não encontrada. Verifique o código de rastreamento.</div>';
+            } else {
+                throw new Error('Erro ao buscar encomenda');
+            }
+        } catch (error) {
+            document.getElementById('trackingResult').innerHTML =
+                '<div class="alert error">Erro ao conectar com o servidor. Verifique se a API está funcionando.</div>';
+        }
+    }
+
+    // Função para criar encomenda
+    document.getElementById('createForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const formData = {
+            description: document.getElementById('description').value,
+            sender: document.getElementById('sender').value,
+            recipient: document.getElementById('recipient').value,
+            originAddress: document.getElementById('originAddress').value,
+            destinationAddress: document.getElementById('destinationAddress').value
+        };
+
+        try {
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(formData)
+            });
+
+            if (response.ok) {
+                const shipment = await response.json();
+                document.getElementById('createResult').innerHTML = `
+                    <div class="alert success">
+                        Encomenda criada com sucesso!<br>
+                        <strong>Código de Rastreamento: ${shipment.trackingCode}</strong>
+                    </div>
+                    ${renderShipment(shipment)}
+                `;
+                document.getElementById('createForm').reset();
+            } else {
+                const errorData = await response.json();
+                const errorMessage = Object.values(errorData).join('<br>');
+                document.getElementById('createResult').innerHTML =
+                    `<div class="alert error">Erro ao criar encomenda:<br>${errorMessage}</div>`;
+            }
+        } catch (error) {
+            document.getElementById('createResult').innerHTML =
+                '<div class="alert error">Erro ao conectar com o servidor.</div>';
+        }
+    });
+
+    // Função para listar todas as encomendas
+    async function loadAllShipments() {
+        showLoading('shipmentsList');
+
+        try {
+            const response = await fetch(API_URL);
+
+            if (response.ok) {
+                const shipments = await response.json();
+
+                if (shipments.length === 0) {
+                    document.getElementById('shipmentsList').innerHTML = `
+                        <div class="empty-state">
+                            <h3>Nenhuma encomenda encontrada</h3>
+                            <p>Crie sua primeira encomenda na aba "Nova Encomenda"</p>
+                        </div>
+                    `;
+                } else {
+                    document.getElementById('shipmentsList').innerHTML =
+                        shipments.map(renderShipment).join('');
+                }
+            } else {
+                throw new Error('Erro ao carregar encomendas');
+            }
+        } catch (error) {
+            document.getElementById('shipmentsList').innerHTML =
+                '<div class="alert error">Erro ao carregar encomendas. Verifique se a API está funcionando.</div>';
+        }
+    }
+
+    // Função para atualizar status
+    document.getElementById('updateForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const trackingCode = document.getElementById('updateTrackingCode').value.trim();
+        const updateData = {
+            status: document.getElementById('newStatus').value,
+            description: document.getElementById('statusDescription').value,
+            location: document.getElementById('statusLocation').value
+        };
+
+        try {
+            const response = await fetch(`${API_URL}/${trackingCode}/status`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(updateData)
+            });
+
+            if (response.ok) {
+                const shipment = await response.json();
+                document.getElementById('updateResult').innerHTML = `
+                    <div class="alert success">Status atualizado com sucesso!</div>
+                    ${renderShipment(shipment)}
+                `;
+                document.getElementById('updateForm').reset();
+            } else if (response.status === 404) {
+                document.getElementById('updateResult').innerHTML =
+                    '<div class="alert error">Encomenda não encontrada. Verifique o código de rastreamento.</div>';
+            } else {
+                const errorData = await response.json();
+                const errorMessage = Object.values(errorData).join('<br>');
+                document.getElementById('updateResult').innerHTML =
+                    `<div class="alert error">Erro ao atualizar status:<br>${errorMessage}</div>`;
+            }
+        } catch (error) {
+            document.getElementById('updateResult').innerHTML =
+                '<div class="alert error">Erro ao conectar com o servidor.</div>';
+        }
+    });
+
+    // Event listener para Enter no campo de rastreamento
+    document.getElementById('trackingCodeInput').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            trackShipment();
+        }
+    });
+
+    // Carregar encomendas na inicialização
+    window.addEventListener('load', function() {
+        // Adicionar uma pequena animação de entrada
+        document.body.style.opacity = '0';
+        setTimeout(() => {
+            document.body.style.transition = 'opacity 0.5s ease';
+            document.body.style.opacity = '1';
+        }, 100);
+    });
+</script>
+</body>
+</html>
